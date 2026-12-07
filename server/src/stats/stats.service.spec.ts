@@ -16,7 +16,11 @@ describe('StatsService', () => {
             getTopCategories: jest.fn(),
         };
 
-        const mockCache = { get: jest.fn().mockResolvedValue(undefined), set: jest.fn(), del: jest.fn() };
+        const mockCache = {
+            get: jest.fn().mockResolvedValue(undefined),
+            set: jest.fn(),
+            del: jest.fn(),
+        };
 
         const module: TestingModule = await Test.createTestingModule({
             providers: [
@@ -30,9 +34,15 @@ describe('StatsService', () => {
         statsRepository = module.get(StatsRepository);
     });
 
-    afterEach(() => jest.clearAllMocks());
+    afterEach(() => {
+        jest.clearAllMocks();
+        jest.useRealTimers();
+    });
 
     it('returns all 6 months in a row, even if the database does not contain data for all of them', async () => {
+        jest.useFakeTimers();
+        jest.setSystemTime(new Date('2026-09-15T12:00:00Z'));
+
         statsRepository.getMonthlyTotals.mockResolvedValue([
             { month: '2026-09', type: 'expense', total: '500' },
         ]);
@@ -41,7 +51,11 @@ describe('StatsService', () => {
 
         expect(result).toHaveLength(6);
         expect(result.every((r) => r.income === 0 || r.expense >= 0)).toBe(true);
-        expect(result[result.length - 1]).toEqual({ month: expect.any(String), income: 0, expense: 500 });
+        expect(result[result.length - 1]).toEqual({
+            month: expect.any(String),
+            income: 0,
+            expense: 500,
+        });
         expect(result.slice(0, -1).some((r) => r.income === 0 && r.expense === 0)).toBe(true);
     });
 
